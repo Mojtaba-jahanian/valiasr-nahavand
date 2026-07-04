@@ -1,0 +1,5 @@
+import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/pyodide.mjs";
+const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/";
+let ready = null;
+function getPyodide(){ if(!ready){ self.postMessage({type:"status",message:"در حال دانلود و آماده‌سازی پایتون؛ اجرای اول ممکن است کمی طول بکشد..."}); ready=loadPyodide({indexURL:PYODIDE_INDEX_URL}); } return ready; }
+self.onmessage = async (event) => { const {type,code}=event.data||{}; if(type!=="run")return; const stdout=[],stderr=[]; try{ const pyodide=await getPyodide(); pyodide.setStdout({batched:t=>stdout.push(t)}); pyodide.setStderr({batched:t=>stderr.push(t)}); self.postMessage({type:"status",message:"در حال اجرای کد..."}); const result=await pyodide.runPythonAsync(code); let resultText=""; if(result!==undefined&&result!==null){resultText=String(result);if(typeof result.destroy==="function")result.destroy();} self.postMessage({type:"result",ok:true,stdout:stdout.join("\n"),stderr:stderr.join("\n"),result:resultText}); }catch(error){ self.postMessage({type:"result",ok:false,stdout:stdout.join("\n"),stderr:stderr.join("\n")||String(error?.message||error),result:""}); }};
